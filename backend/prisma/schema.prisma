@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  AGENT
+  COACH
+  MANAGER
+}
+
+enum StatutTache {
+  EN_COURS
+  TERMINE
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  nom      String
+  email    String  @unique
+  password String
+  role     Role    @default(AGENT)
+  statut   String  @default("DISPONIBLE")
+  taches   Tache[]
+}
+
+model Chambre {
+  id   Int    @id @default(autoincrement())
+  nom  String @unique
+  lots Lot[]
+}
+
+model Produit {
+  id          Int    @id @default(autoincrement())
+  nom         String
+  categorie   String
+  seuilAlerte Int    @default(5)
+  lots        Lot[]
+}
+
+model Lot {
+  id        Int      @id @default(autoincrement())
+  quantite  Int
+  dlc       DateTime
+  produitId Int
+  chambreId Int
+  produit   Produit  @relation(fields: [produitId], references: [id])
+  chambre   Chambre  @relation(fields: [chambreId], references: [id])
+  taches    Tache[]
+}
+
+model Tache {
+  id          Int         @id @default(autoincrement())
+  description String
+  quantite    Int
+  statut      StatutTache @default(EN_COURS)
+  agentId     Int
+  lotId       Int
+  createdAt   DateTime    @default(now())
+  agent       User        @relation(fields: [agentId], references: [id])
+  lot         Lot         @relation(fields: [lotId], references: [id])
+}
