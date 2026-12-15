@@ -11,18 +11,34 @@ const tacheRoutes = require('./routes/tacheRoutes');
 const app = express();
 const server = http.createServer(app);
 
-const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.CLIENT_URL,
+  'https://taftaf-wms-fullstack.vercel.app',
+  'http://localhost:5173',
+]
+  .filter(Boolean)
+  .map((origin) => origin.replace(/\/$/, ''));
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ''))) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origine non autorisée par CORS : ${origin}`));
+  },
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  credentials: true,
+};
 
 const io = new Server(server, {
-  cors: {
-    origin: allowedOrigin,
-    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
-  },
+  cors: corsOptions,
 });
 
 app.set('io', io);
 
-app.use(cors({ origin: allowedOrigin }));
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 
 // Route de santé simple
